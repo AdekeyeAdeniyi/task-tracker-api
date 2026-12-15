@@ -154,3 +154,31 @@ def test_register_user_rolls_back_on_failure(client, user_lookup):
 
     assert response.status_code == 500
     assert user_lookup(user_registration_data["email"]) is None
+
+
+def test_login_user_after_registration(client: TestClient):
+    # Register the user first
+    register_response = client.post(
+        "/users/register",
+        json=user_registration_data,
+    )
+
+    assert register_response.status_code == 201
+
+    # Now attempt to log in with the registered user's credentials
+    login_data = {
+        "email": user_registration_data["email"],
+        "password": user_registration_data["password"],
+    }
+
+    login_response = client.post(
+        "/users/login",
+        json=login_data,
+    )
+
+    assert login_response.status_code == 200
+
+    response_data = login_response.json()
+
+    assert "access_token" in response_data
+    assert response_data["token_type"] == "bearer"
